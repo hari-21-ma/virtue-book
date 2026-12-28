@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1b1f"><title>Virtue Book</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;font:15px system-ui,sans-serif;background:#1b1b1f;color:#eee;padding:12px 10px 40px}
+h1{font-size:20px;margin:4px 0}
+.focus{background:#2a2a31;border-radius:12px;padding:10px 12px;margin:8px 0}
+.focus b{color:#f2c14e}
+.row{display:grid;grid-template-columns:1.6fr repeat(7,1fr);align-items:center;border-bottom:1px solid #333}
+.row.hd{font-size:12px;color:#aaa}
+.row .n{padding:10px 4px;font-size:13px}
+.row.cur{background:#262633}
+.c{height:40px;display:flex;align-items:center;justify-content:center;border-left:1px solid #333}
+.c.today{background:#2d2d3a}
+.dot{width:14px;height:14px;border-radius:50%;background:#000;border:1px solid #888}
+.dot.on{background:#fff}
+button{background:#3a3a48;color:#eee;border:0;border-radius:10px;padding:10px 14px;margin:4px 4px 4px 0;font-size:14px}
+textarea{width:100%;box-sizing:border-box;background:#2a2a31;color:#eee;border:0;border-radius:10px;padding:8px;min-height:60px}
+small{color:#999}
+</style></head><body>
+<h1>Virtue Book</h1>
+<div class="focus" id="focus"></div>
+<div id="grid"></div>
+<p><button id="prev">&larr; Week</button><button id="next">Week &rarr;</button><button id="rot">Next focus</button><button id="exp">Export</button></p>
+<div class="focus"><b>Morning:</b> What good shall I do today?<textarea id="am"></textarea></div>
+<div class="focus"><b>Evening:</b> What good have I done today?<textarea id="pm"></textarea></div>
+<small>Tap a cell to mark a fault. Data stays on this device.</small>
+<script>
+const V=[["Temperance","Eat not to dullness; drink not to elevation."],["Silence","Speak not but what may benefit others or yourself; avoid trifling conversation."],["Order","Let all your things have their places; let each part of your business have its time."],["Resolution","Resolve to perform what you ought; perform without fail what you resolve."],["Frugality","Make no expense but to do good to others or yourself; i.e., waste nothing."],["Industry","Lose no time; be always employ'd in something useful; cut off all unnecessary actions."],["Sincerity","Use no hurtful deceit; think innocently and justly, and, if you speak, speak accordingly."],["Justice","Wrong none by doing injuries, or omitting the benefits that are your duty."],["Moderation","Avoid extremes; forbear resenting injuries so much as you think they deserve."],["Cleanliness","Tolerate no uncleanliness in body, clothes, or habitation."],["Tranquillity","Be not disturbed at trifles, or at accidents common or unavoidable."],["Chastity","Rarely use venery but for health or offspring, never to dulness, weakness, or the injury of your own or another's peace or reputation."],["Humility","Imitate Jesus and Socrates."]];
+const K="virtuebook.v1";
+let S=JSON.parse(localStorage.getItem(K)||'{"marks":{},"focus":0,"notes":{}}');
+const save=()=>localStorage.setItem(K,JSON.stringify(S));
+const iso=d=>d.toISOString().slice(0,10);
+function sunday(d){const x=new Date(d);x.setHours(12,0,0,0);x.setDate(x.getDate()-x.getDay());return x}
+let wk=sunday(new Date());const todayIso=iso(new Date(Date.now()-new Date().getTimezoneOffset()*6e4));
+function render(){
+ const days=[...Array(7)].map((_,i)=>{const d=new Date(wk);d.setDate(d.getDate()+i);return d});
+ const f=S.focus;
+ document.getElementById('focus').innerHTML=`<b>Focus: ${V[f][0]}</b><br>${V[f][1]}`;
+ let h='<div class="row hd"><div class="n">Week of '+iso(wk)+'</div>'+days.map(d=>'<div class="c">'+"SMTWTFS"[d.getDay()]+'</div>').join('')+'</div>';
+ V.forEach((v,r)=>{h+=`<div class="row ${r==f?'cur':''}"><div class="n">${v[0].slice(0,4)}${v[0].length>4?'.':''} ${v[0]}</div>`+days.map(d=>{const k=iso(d)+'|'+r;return `<div class="c ${iso(d)==todayIso?'today':''}" data-k="${k}"><div class="dot ${S.marks[k]?'on':''}"></div></div>`}).join('')+'</div>'});
+ document.getElementById('grid').innerHTML=h;
+ document.querySelectorAll('.c[data-k]').forEach(e=>e.onclick=()=>{const k=e.dataset.k;S.marks[k]=!S.marks[k];if(!S.marks[k])delete S.marks[k];save();render();if(navigator.vibrate)navigator.vibrate(10)});
+ am.value=(S.notes[todayIso]||{}).am||'';pm.value=(S.notes[todayIso]||{}).pm||'';
+}
+function note(){S.notes[todayIso]={am:am.value,pm:pm.value};save()}
+am.oninput=pm.oninput=note;
+prev.onclick=()=>{wk.setDate(wk.getDate()-7);render()};
+next.onclick=()=>{wk.setDate(wk.getDate()+7);render()};
+rot.onclick=()=>{S.focus=(S.focus+1)%13;save();render()};
+exp.onclick=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='virtuebook.json';a.click()};
+render();
+</script></body></html>
